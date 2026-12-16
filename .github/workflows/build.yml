@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [windows-latest, macos-15-intel, macos-14, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +38,7 @@ jobs:
           cd out && zip -qry ../House-Machine-Synth-macOS.zip .
       - uses: actions/upload-artifact@v4
         with:
-          name: House-Machine-Synth-${{ runner.os }}
+          name: House-Machine-Synth-${{ matrix.os }}
           path: out
       - name: Publish to the "latest" release
         if: github.ref == 'refs/heads/main'
