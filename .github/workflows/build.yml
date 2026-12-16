@@ -2,6 +2,8 @@ name: Build plug-in
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     strategy:
@@ -22,6 +24,7 @@ jobs:
         run: |
           mkdir -p out
           cp -r "build/HouseMachineSynth_artefacts/Release/VST3/House Machine Synth.vst3" out/
+          cd out && 7z a -tzip ../House-Machine-Synth-Windows.zip . > /dev/null
       - name: Package (Mac)
         if: runner.os == 'macOS'
         run: |
@@ -30,7 +33,18 @@ jobs:
           cp -R "build/HouseMachineSynth_artefacts/Release/AU/House Machine Synth.component" out/
           codesign --force --deep -s - "out/House Machine Synth.vst3"
           codesign --force --deep -s - "out/House Machine Synth.component"
+          cp "scripts/Install House Machine Synth (Mac).command" out/
+          chmod +x "out/Install House Machine Synth (Mac).command"
+          cd out && zip -qry ../House-Machine-Synth-macOS.zip .
       - uses: actions/upload-artifact@v4
         with:
           name: House-Machine-Synth-${{ runner.os }}
           path: out
+      - name: Publish to the "latest" release
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "House Machine Synth (latest build)" --notes "Built automatically from main." || true
+          gh release upload latest House-Machine-Synth-*.zip --clobber
